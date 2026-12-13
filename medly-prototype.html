@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Medly - เตือนใส่ใจ ห่วงใยทุกเม็ด</title>
+
+  <!-- iPhone / iOS Home Screen & PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Medly" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="Medly" />
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <!-- Dynamic Apple Touch Icons & Manifest (populated via Canvas Logo Generator) -->
+  <link id="apple-touch-icon-180" rel="apple-touch-icon" sizes="180x180" />
+  <link id="apple-touch-icon-152" rel="apple-touch-icon" sizes="152x152" />
+  <link id="pwa-manifest" rel="manifest" />
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet" />
+
+  <!-- OCR Library (Tesseract.js) for real medicine bag scanning -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <style>
+    :root {
+      --bg-canvas: #e6f4f1;
+      --bg-app: #f4fbf9;
+      --surface: #ffffff;
+      --surface-soft: #ecfdf5;
+      --primary: #0d9488;
+      --primary-dark: #0f766e;
+      --primary-light: #ccfbf1;
+      --accent-sky: #0284c7;
+      --accent-sky-light: #e0f2fe;
+      --accent-coral: #f43f5e;
+      --accent-coral-soft: #ffe4e6;
+      --accent-amber: #d97706;
+      --accent-amber-soft: #fef3c7;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #d1fae5;
+      --shadow-soft: 0 8px 24px rgba(13, 148, 136, 0.08);
+      --font-scale: 1;
+      --radius-card: 18px;
+      --radius-pill: 999px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body.senior-mode {
+      --font-scale: 1.18;
+      --bg-app: #f7fdfb;
+      --border: #99f6e4;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: calc(15px * var(--font-scale));
+      color: var(--text-main);
+      background: linear-gradient(155deg, #dcfce7 0%, #e0f2fe 52%, #f0fdfa 100%);
+    }
+
+    /* Desktop Stage with Phone Frame */
+    .app-stage {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 412px;
+      height: 844px;
+      max-height: calc(100vh - 40px);
+      background: var(--bg-app);
+      border-radius: 42px;
+      box-shadow:
+        0 28px 65px rgba(15, 23, 42, 0.18),
+        0 0 0 10px #1e293b,
+        0 0 0 12px #475569;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .status-bar-notch {
+      height: 28px;
+      background: linear-gradient(135deg, #0d9488, #0284c7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .notch-pill {
+      width: 112px;
+      height: 18px;
+      background: #0f172a;
+      border-radius: 12px;
+    }
+
+    /* Mobile Full-Screen Mode */
+    @media (max-width: 600px) {
+      .app-stage {
+        padding: 0;
+        display: block;
+        min-height: 100dvh;
+      }
+      .phone-frame {
+        max-width: 100%;
+        width: 100%;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .status-bar-notch {
+        display: none;
+      }
+    }
+
+    /* Top App Header */
+    .app-header {
+      background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+      color: #ffffff;
+      padding: calc(12px + var(--safe-top)) 16px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 16px rgba(2, 132, 199, 0.18);
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo-wrap {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: #ffffff;
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+      flex-shrink: 0;
+    }
+
+    .brand-title-group {
+      min-width: 0;
+    }
+
+    .brand-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-name {
+      font-size: calc(1.2rem * var(--font-scale));
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      line-height: 1.15;
+    }
+
+    .live-clock-chip {
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .brand-tagline {
+      font-size: calc(0.76rem * var(--font-scale));
+      opacity: 0.94;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border-radius: 12px;
+      height: 36px;
+      padding: 0 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.active-mode {
+      background: #fef08a;
+      color: #0f172a;
+      border-color: #fef08a;
+    }
+
+    /* Main Scroll Area */
+    .app-main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 14px 24px;
+      scroll-behavior: smooth;
+    }
+
+    .view-section {
+      display: none;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Live Due Banner */
+    .due-banner {
+      background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+      border: 1.5px solid #fda4af;
+      border-radius: var(--radius-card);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 6px 18px rgba(244, 63, 94, 0.12);
+    }
+
+    .due-banner.hidden {
+      display: none;
+    }
+
+    .due-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pulse-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent-coral);
+      box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7);
+      animation: pulseRing 1.5s infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.65); }
+      70% { box-shadow: 0 0 0 9px rgba(244, 63, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .card-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: calc(1rem * var(--font-scale));
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sub-caption {
+      font-size: calc(0.8rem * var(--font-scale));
+      color: var(--text-muted);
+    }
+
+    /* Summary Strip */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 10px 8px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.05);
+    }
+
+    .stat-num {
+      font-size: calc(1.3rem * var(--font-scale));
+      font-weight: 700;
+      color: var(--primary-dark);
+      line-height: 1.15;
+    }
+
+    .stat-label {
+      font-size: calc(0.75rem * var(--font-scale));
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Pill / Medicine Illustration */
+    .med-visual-box {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #f0fdfa, #e0f2fe);
+      border: 1px solid #bae6fd;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Dose Reminder Card */
+    .dose-card {
+      background: var(--surface);
+      border: 1.5px solid #d1fae5;
+      border-radius: var(--radius-card);
+      padding: 13px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-soft);
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .dose-card.is-due {
+      border-color: var(--accent-coral);
+      background: #fffafa;
+    }
+
+    .dose-card.is-taken {
+      border-color: #86efac;
+      background: #f8fff9;
+      opacity: 0.92;
+    }
+
+    .dose-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+    }
+
+    .dose-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .dose-time-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: calc(0.78rem * var(--font-scale));
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-sky-light);
+      color: #0369a1;
+      margin-bottom: 5px;
+    }
+
+    .dose-time-badge.due {
+      background: var(--accent-coral-soft);
+      color: #be123c;
+    }
+
+    .dose-time-badge.taken {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .dose-time-badge.snoozed {
+      background: var(--accent-amber-soft);
+      color: #b45309;
+    }
+
+    .dose-med-name {
+      font-size: calc(1.02rem * var(--font-scale));
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 0 0 2px;
+    }
+
+    .dose-instruction {
+      font-size: calc(0.84rem * var(--font-scale));
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .dose-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 11px;
+      padding-top: 10px;
+      border-top: 1px dashed #e2e8f0;
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: calc(0.84rem * var(--font-scale));
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0d9488, #0f766e);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
+    }
+
+    .btn-sky {
+      background: var(--accent-sky-light);
+      color: #0369a1;
+    }
+
+    .btn-amber {
+      background: var(--accent-amber-soft);
+      color: #b45309;
+    }
+
+    .btn-coral {
+      background: var(--accent-coral);
+      color: #ffffff;
+    }
+
+    .btn-soft {
+      background: #f1f5f9;
+      color: #334155;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: calc(0.78rem * var(--font-scale));
+      border-radius: 10px;
+    }
+
+    /* Form Controls */
+    .form-group {
+      margin-bottom: 10px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: calc(0.82rem * var(--font-scale));
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .form-control, .form-select, .form-textarea {
+      width: 100%;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 9px 11px;
+      font-family: inherit;
+      font-size: calc(0.88rem * var(--font-scale));
+      color: var(--text-main);
+      background: #ffffff;
+    }
+
+    .form-control:focus, .form-select:focus, .form-textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Scan Dropzone */
+    .scan-dropzone {
+      border: 2px dashed #0d9488;
+      background: linear-gradient(160deg, #f0fdfa 0%, #f0f9ff 100%);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .scan-preview-img {
+      max-width: 100%;
+      max-height: 180px;
+      border-radius: 12px;
+      margin: 8px auto;
+      display: none;
+      border: 1px solid #cbd5e1;
+    }
+
+    .scan-preview-img.visible {
+      display: block;
+    }
+
+    .ocr-progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+      margin: 8px 0;
+      display: none;
+    }
+
+    .ocr-progress-bar.active {
+      display: block;
+    }
+
+    .ocr-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0d9488, #0284c7);
+      transition: width 0.25s ease;
+    }
+
+    /* History & Follow-up Items */
+    .history-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
+    }
+
+    .status-pill {
+      display: inline-block;
+      font-size: calc(0.74rem * var(--font-scale));
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+    }
+
+    .status-taken {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .status-dispensed {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .status-missed {
+      background: #ffe4e6;
+      color: #be123c;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 6px calc(8px + var(--safe-bottom));
+      flex-shrink: 0;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: #64748b;
+      font-family: inherit;
+      font-size: calc(0.72rem * var(--font-scale));
+      font-weight: 600;
+      padding: 5px 2px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .nav-btn.active {
+      color: var(--primary-dark);
+      background: var(--surface-soft);
+    }
+
+    .nav-btn .material-icons-round {
+      font-size: 22px;
+    }
+
+    /* Toast Notification */
+    .toast-container {
+      position: fixed;
+      top: calc(18px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: min(92vw, 380px);
+      pointer-events: none;
+    }
+
+    .toast-item {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    /* Modals (Alarm & iPhone Home Screen Guide) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(3px);
+      z-index: 9000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: 0 24px 50px rgba(15, 23, 42, 0.32);
+      animation: fadeIn 0.2s ease;
+    }
+
+    .step-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .guide-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 11px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Alarm Modal -->
+  <div class="modal-backdrop" id="alarmModal" role="dialog" aria-modal="true" aria-labelledby="alarmModalTitle">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <span class="dose-time-badge due" id="alarmTimeBadge">ถึงเวลาทานยา</span>
+        <button class="btn btn-soft btn-sm" onclick="closeAlarmModal()">ปิด</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <div class="med-visual-box" id="alarmMedVisual"></div>
+        <div>
+          <h3 id="alarmModalTitle" style="margin:0 0 3px;font-size:1.15rem;">ชื่อยา</h3>
+          <p id="alarmModalSub" style="margin:0;color:var(--text-muted);font-size:0.86rem;">วิธีใช้</p>
+        </div>
+      </div>
+      <div id="alarmVoiceBanner" style="background:#f0f9ff;border:1px solid #bae6fd;color:#0369a1;padding:9px 12px;border-radius:12px;font-size:0.84rem;margin-bottom:14px;">
+        กำลังเตรียมเสียงพูดเตือน...
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+        <button class="btn btn-primary" onclick="markAlarmTaken()">
+          <span class="material-icons-round" style="font-size:18px;">check_circle</span>
+          ทานแล้ว
+        </button>
+        <button class="btn btn-amber" onclick="snoozeAlarm(10)">
+          <span class="material-icons-round" style="font-size:18px;">snooze</span>
+          เลื่อน 10 นาที
+        </button>
+      </div>
+      <button class="btn btn-sky" style="width:100%;" onclick="speakCurrentAlarm()">
+        <span class="material-icons-round" style="font-size:18px;">volume_up</span>
+        พูดเตือนอีกครั้ง
+      </button>
+    </div>
+  </div>
+
+  <!-- iPhone Home Screen Guide Modal -->
+  <div class="modal-backdrop" id="iosGuideModal" role="dialog" aria-modal="true" aria-labelledby="iosGuideTitle">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img id="guideLogoPreview" alt="Medly Logo" style="width:44px;height:44px;border-radius:11px;box-shadow:0 4px 10px rgba(0,0,0,0.12);" />
+          <div>
+            <h3 id="iosGuideTitle" style="margin:0;font-size:1.05rem;">เพิ่ม Medly ลงหน้าจอโฮม iPhone</h3>
+            <span class="sub-caption">เปิดเป็นแอปเต็มจอพร้อมไอคอนโลโก้</span>
+          </div>
+        </div>
+        <button class="btn btn-soft btn-sm" onclick="closeIosGuide()">ปิด</button>
+      </div>
+
+      <div class="guide-step">
+        <span class="step-badge">1</span>
+        <div>เปิดหน้านี้ในเบราว์เซอร์ <strong>Safari</strong> บน iPhone (หากเปิดผ่านแอปอื่น เช่น LINE หรือ IG ให้กดเปิดใน Safari ก่อน)</div>
+      </div>
+      <div class="guide-step">
+        <span class="step-badge">2</span>
+        <div>กดปุ่ม <strong>แชร์ (Share)</strong> ไอคอนสี่เหลี่ยมมีลูกศรชี้ขึ้นด้านบน/ด้านล่างของ Safari</div>
+      </div>
+      <div class="guide-step">
+        <span class="step-badge">3</span>
+        <div>เลื่อนลงแล้วเลือกเมนู <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong></div>
+      </div>
+      <div class="guide-step">
+        <span class="step-badge">4</span>
+        <div>ตรวจสอบชื่อเป็น <strong>Medly</strong> และไอคอนโลโก้หัวใจ-เม็ดยา แล้วกด <strong>เพิ่ม (Add)</strong> ที่มุมขวาบน</div>
+      </div>
+
+      <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:10px;font-size:0.8rem;color:#166534;margin-bottom:12px;">
+        หมายเหตุ: บน iPhone/iPad การเพิ่มลงหน้าจอโฮมผ่าน Safari จะสร้างไอคอนแอปและเปิดโหมดเต็มจอได้ เมื่อใช้งานผ่านเว็บเบราว์เซอร์ แอปจะตรวจสอบเวลาแจ้งเตือนขณะเปิดหน้าแอปและเก็บข้อมูลไว้ในเครื่องนี้
+      </div>
+
+      <button class="btn btn-primary" style="width:100%;" onclick="closeIosGuide()">เข้าใจแล้ว</button>
+    </div>
+  </div>
+
+  <!-- Main App Stage -->
+  <div class="app-stage">
+    <div class="phone-frame">
+      <div class="status-bar-notch"><div class="notch-pill"></div></div>
+
+      <!-- Header -->
+      <header class="app-header">
+        <div class="brand-block">
+          <div class="brand-logo-wrap" id="headerLogoBox" title="Medly Logo"></div>
+          <div class="brand-title-group">
+            <div class="brand-name-row">
+              <span class="brand-name">Medly</span>
+              <span class="live-clock-chip" id="liveClock">--:--</span>
+            </div>
+            <div class="brand-tagline">Medly เตือนใส่ใจ ห่วงใยทุกเม็ด</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="seniorModeBtn" onclick="toggleSeniorMode()" title="โหมดตัวอักษรใหญ่สำหรับผู้สูงอายุ">
+            <span class="material-icons-round" style="font-size:18px;">format_size</span>
+            <span>ตัวใหญ่</span>
+          </button>
+          <button class="icon-btn" onclick="openIosGuide()" title="วิธีเพิ่มลงหน้าจอโฮม iPhone">
+            <span class="material-icons-round" style="font-size:18px;">ios_share</span>
+            <span>หน้าจอโฮม</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Content -->
+      <main class="app-main" id="appMain">
+        <!-- Due Alert Banner -->
+        <div class="due-banner hidden" id="dueBanner">
+          <div class="due-banner-left">
+            <div class="pulse-dot"></div>
+            <div>
+              <div style="font-weight:700;font-size:0.9rem;color:#9f1239;" id="dueBannerTitle">ถึงเวลาทานยาแล้ว!</div>
+              <div style="font-size:0.78rem;color:#be123c;" id="dueBannerSub">กดเพื่อเปิดหน้าต่างแจ้งเตือนและเสียงพูด</div>
+            </div>
+          </div>
+          <button class="btn btn-coral btn-sm" onclick="openNextDueAlarm()">เปิดเตือน</button>
+        </div>
+
+        <!-- TAB 1: REMINDERS (แจ้งเตือน) -->
+        <section class="view-section active" id="view-reminders">
+          <div class="summary-grid">
+            <div class="stat-box">
+              <div class="stat-num" id="statTaken">0/0</div>
+              <div class="stat-label">ทานแล้ววันนี้</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="statPending" style="color:var(--accent-sky);">0</div>
+              <div class="stat-label">รอดำเนินการ</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="statStreak" style="color:#16a34a;">0 วัน</div>
+              <div class="stat-label">ต่อเนื่องตรงเวลา</div>
+            </div>
+          </div>
+
+          <div class="card" style="padding:11px 14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <div>
+                <div style="font-weight:700;font-size:0.9rem;">ระบบแจ้งเตือนแบบเรียลไทม์</div>
+                <div class="sub-caption">มีเสียงพูดภาษาไทย ขึ้นรูปยา และกด "ทดสอบแจ้งเตือน" ได้ทันที</div>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-sky btn-sm" onclick="triggerTestAlarm()">
+                  <span class="material-icons-round" style="font-size:16px;">notifications_active</span>
+                  ทดสอบแจ้งเตือน
+                </button>
+                <button class="btn btn-soft btn-sm" onclick="resetDailyDoses()" title="รีเซ็ตสถานะรายวัน">
+                  รีเซ็ตวันใหม่
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="reminderListContainer"></div>
+        </section>
+
+        <!-- TAB 2: SCAN & ADD (สแกนถุงยา / เพิ่มยา) -->
+        <section class="view-section" id="view-scan">
+          <div class="card">
+            <div class="card-header-row">
+              <h2 class="card-title">
+                <span class="material-icons-round" style="color:var(--primary);">document_scanner</span>
+                สแกนนำเข้าข้อมูลจากถุงยา / ใบสั่งยา
+              </h2>
+            </div>
+            <p class="sub-caption" style="margin-top:0;margin-bottom:10px;">
+              ถ่ายรูปหรือเลือกรูปถุงยา/ฉลากยา ระบบจะอ่านข้อความด้วย OCR และดึงชื่อยา ขนาด เวลา และวิธีใช้ให้โดยอัตโนมัติ (หรือเลือกตัวอย่างถุงยาเพื่อทดสอบได้)
+            </p>
+
+            <div class="scan-dropzone">
+              <span class="material-icons-round" style="font-size:34px;color:var(--primary);">photo_camera</span>
+              <div style="font-weight:700;font-size:0.9rem;margin-top:4px;">ถ่ายภาพถุงยา หรือเลือกไฟล์รูปภาพ</div>
+              <div class="sub-caption" style="margin-bottom:8px;">รองรับ JPG, PNG (สแกนข้อความภาษาไทย/อังกฤษ)</div>
+              <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+                <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+                  <span class="material-icons-round" style="font-size:16px;">upload</span>
+                  เลือกรูป / ถ่ายรูป
+                  <input type="file" id="scanFileInput" accept="image/*" capture="environment" style="display:none;" onchange="handleScanFile(event)" />
+                </label>
+                <button type="button" class="btn btn-sky btn-sm" onclick="loadSampleBag('amlodipine')">ตัวอย่างถุงยาความดัน</button>
+                <button type="button" class="btn btn-soft btn-sm" onclick="loadSampleBag('vitamin')">ตัวอย่างกระปุกวิตามิน</button>
+              </div>
+              <img id="scanPreviewImg" class="scan-preview-img" alt="ตัวอย่างรูปถุงยา" />
+              <div class="ocr-progress-bar" id="ocrProgressBar">
+                <div class="ocr-progress-fill" id="ocrProgressFill"></div>
+              </div>
+              <div id="ocrStatusText" class="sub-caption" style="font-weight:600;color:var(--primary-dark);"></div>
+            </div>
+
+            <form id="medForm" onsubmit="saveMedication(event)">
+              <div class="form-group">
+                <label class="form-label" for="medNameInput">ชื่อยา / วิตามิน *</label>
+                <input type="text" class="form-control" id="medNameInput" placeholder="เช่น แอมโลดิปีน 5 มก. หรือ วิตามินบีรวม" required />
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label class="form-label" for="medTimeInput">เวลาแจ้งเตือน *</label>
+                  <input type="time" class="form-control" id="medTimeInput" value="08:00" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="medShapeSelect">รูปทรง / สีเม็ดยา</label>
+                  <select class="form-select" id="medShapeSelect">
+                    <option value="capsule-coral-white">แคปซูล แดง-ขาว</option>
+                    <option value="tablet-sky">เม็ดกลม ฟ้าอ่อน</option>
+                    <option value="tablet-amber">เม็ดกลม เหลืองทอง</option>
+                    <option value="tablet-mint">เม็ดรี เขียวมิ้นต์</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="medInstructionInput">วิธีใช้ / ขนาดรับประทาน *</label>
+                <input type="text" class="form-control" id="medInstructionInput" placeholder="เช่น ทานครั้งละ 1 เม็ด หลังอาหารเช้า" required />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="medSourceInput">แหล่งที่มา / โรงพยาบาลหรือร้านยา</label>
+                <input type="text" class="form-control" id="medSourceInput" placeholder="เช่น รพ.ศิริราช / คลินิกอายุรกรรม / สแกนถุงยา" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="medRawText">ข้อความที่อ่านได้จากถุงยา (แก้ไขได้)</label>
+                <textarea class="form-textarea" id="medRawText" rows="2" placeholder="ผลลัพธ์จากการสแกนถุงยาหรือบันทึกเพิ่มเติม..."></textarea>
+              </div>
+
+              <div style="display:flex;gap:8px;">
+                <button type="submit" class="btn btn-primary" style="flex:1;">
+                  <span class="material-icons-round" style="font-size:18px;">save</span>
+                  บันทึกรายการยา &amp; ตั้งเตือน
+                </button>
+                <button type="button" class="btn btn-soft" onclick="clearMedForm()">ล้างฟอร์ม</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- TAB 3: HISTORY (ประวัติ) -->
+        <section class="view-section" id="view-history">
+          <div class="card">
+            <div class="card-header-row">
+              <h2 class="card-title">
+                <span class="material-icons-round" style="color:var(--accent-sky);">history</span>
+                ประวัติการทานยาและการจ่ายยา
+              </h2>
+              <button class="btn btn-soft btn-sm" onclick="addDispenseLog()">+ บันทึกจ่ายยา</button>
+            </div>
+            <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" id="filterAllBtn" onclick="setHistoryFilter('all')">ทั้งหมด</button>
+              <button class="btn btn-soft btn-sm" id="filterTakenBtn" onclick="setHistoryFilter('taken')">ทานแล้ว</button>
+              <button class="btn btn-soft btn-sm" id="filterDispensedBtn" onclick="setHistoryFilter('dispensed')">การจ่ายยา</button>
+            </div>
+            <div id="historyListContainer"></div>
+          </div>
+        </section>
+
+        <!-- TAB 4: FOLLOW-UP (ติดตามผล) -->
+        <section class="view-section" id="view-followup">
+          <div class="card">
+            <div class="card-header-row">
+              <h2 class="card-title">
+                <span class="material-icons-round" style="color:var(--primary);">health_and_safety</span>
+                ติดตามผู้ป่วย / ผู้ดูแล &amp; โรงพยาบาล
+              </h2>
+            </div>
+            <p class="sub-caption" style="margin-top:0;margin-bottom:10px;">
+              สรุปสถานะการกินยาเพื่อส่งต่อให้ลูกหลาน/ผู้ดูแล หรือทีมแพทย์/พยาบาลช่วย Follow-up ลดความกังวลและลดภาระการติดตาม
+            </p>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="patientNameInput">ชื่อผู้รับยา / ผู้ป่วย</label>
+                <input type="text" class="form-control" id="patientNameInput" onchange="saveFollowupConfig()" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="caregiverNameInput">ผู้ดูแล / ญาติที่ติดตาม</label>
+                <input type="text" class="form-control" id="caregiverNameInput" onchange="saveFollowupConfig()" />
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="hospitalNameInput">โรงพยาบาล / คลินิกดูแล</label>
+                <input type="text" class="form-control" id="hospitalNameInput" onchange="saveFollowupConfig()" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="followupStatusSelect">สถานะการติดตามล่าสุด</label>
+                <select class="form-select" id="followupStatusSelect" onchange="saveFollowupConfig()">
+                  <option value="ปกติ - ทานยาตรงเวลา">ปกติ - ทานยาตรงเวลา</option>
+                  <option value="ต้องติดตามใกล้ชิด - มีเลื่อนเวลา">ต้องติดตามใกล้ชิด - มีเลื่อนเวลา</option>
+                  <option value="นัดพบแพทย์ / รับยาเพิ่ม">นัดพบแพทย์ / รับยาเพิ่ม</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
+              <button class="btn btn-primary btn-sm" onclick="copySummaryReport()">
+                <span class="material-icons-round" style="font-size:16px;">content_copy</span>
+                คัดลอกสรุปส่งญาติ/หมอ
+              </button>
+              <button class="btn btn-sky btn-sm" onclick="downloadSummaryReport()">
+                <span class="material-icons-round" style="font-size:16px;">download</span>
+                ดาวน์โหลดรายงาน (.txt)
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:8px;">ตัวอย่างรายงานสรุป Follow-up</h3>
+            <pre id="summaryReportPreview" style="white-space:pre-wrap;word-break:break-word;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px;font-family:inherit;font-size:0.8rem;margin:0;color:#1e293b;"></pre>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Navigation -->
+      <nav class="bottom-nav" aria-label="เมนูหลัก">
+        <button class="nav-btn active" data-tab="reminders" onclick="switchTab('reminders')">
+          <span class="material-icons-round">alarm</span>
+          <span>แจ้งเตือน</span>
+        </button>
+        <button class="nav-btn" data-tab="scan" onclick="switchTab('scan')">
+          <span class="material-icons-round">qr_code_scanner</span>
+          <span>สแกนยา</span>
+        </button>
+        <button class="nav-btn" data-tab="history" onclick="switchTab('history')">
+          <span class="material-icons-round">assignment</span>
+          <span>ประวัติ</span>
+        </button>
+        <button class="nav-btn" data-tab="followup" onclick="switchTab('followup')">
+          <span class="material-icons-round">diversity_1</span>
+          <span>ติดตามผล</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'medly_app_state_v1';
+
+    function getTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getNowHHMM() {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    const DEFAULT_STATE = {
+      lastDate: getTodayStr(),
+      seniorMode: false,
+      streakDays: 6,
+      activeAlarmId: null,
+      historyFilter: 'all',
+      followup: {
+        patientName: 'คุณสมชาย ใจดี (อายุ 68 ปี)',
+        caregiverName: 'คุณพิมพ์ชนก (บุตรสาว)',
+        hospitalName: 'รพ.จุฬาลงกรณ์ / คลินิกอายุรกรรม',
+        status: 'ปกติ - ทานยาตรงเวลา'
+      },
+      medications: [
+        {
+          id: 'med-1',
+          name: 'แอมโลดิปีน (Amlodipine) 5 มก.',
+          time: '08:00',
+          instruction: 'ทานครั้งละ 1 เม็ด หลังอาหารเช้า (ลดความดันโลหิต)',
+          shape: 'tablet-sky',
+          source: 'รพ.จุฬาลงกรณ์ - สแกนถุงยา',
+          status: 'taken', // 'pending' | 'taken' | 'snoozed'
+          snoozeUntil: null,
+          lastTriggeredDate: getTodayStr()
+        },
+        {
+          id: 'med-2',
+          name: 'เมตฟอร์มิน (Metformin) 500 มก.',
+          time: '12:30',
+          instruction: 'ทานครั้งละ 1 เม็ด พร้อมมื้อกลางวัน',
+          shape: 'tablet-mint',
+          source: 'รพ.จุฬาลงกรณ์ - ใบสั่งยา',
+          status: 'pending',
+          snoozeUntil: null,
+          lastTriggeredDate: null
+        },
+        {
+          id: 'med-3',
+          name: 'วิตามินบีรวม & โอเมก้า-3',
+          time: '19:00',
+          instruction: 'ทานครั้งละ 1 เม็ด หลังอาหารเย็น บำรุงร่างกาย',
+          shape: 'capsule-coral-white',
+          source: 'ร้านขายยาใกล้บ้าน - สแกนฉลาก',
+          status: 'pending',
+          snoozeUntil: null,
+          lastTriggeredDate: null
+        }
+      ],
+      history: [
+        {
+          id: 'hist-1',
+          type: 'dispensed',
+          medName: 'แอมโลดิปีน (Amlodipine) 5 มก. (30 เม็ด)',
+          detail: 'จ่ายยาจาก รพ.จุฬาลงกรณ์ • สแกนนำเข้าข้อมูลถุงยาแล้ว',
+          timestamp: 'วันนี้, 07:30 น.'
+        },
+        {
+          id: 'hist-2',
+          type: 'taken',
+          medName: 'แอมโลดิปีน (Amlodipine) 5 มก.',
+          detail: 'ทานตรงเวลา (08:02 น.) • เสียงพูดเตือนภาษาไทย',
+          timestamp: 'วันนี้, 08:02 น.'
+        },
+        {
+          id: 'hist-3',
+          type: 'dispensed',
+          medName: 'เมตฟอร์มิน (Metformin) 500 มก. (60 เม็ด)',
+          detail: 'จ่ายยาต่อเนื่อง • ตั้งเวลา 12:30 น.',
+          timestamp: 'เมื่อวาน, 14:15 น.'
+        }
+      ]
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        const merged = {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          followup: { ...DEFAULT_STATE.followup, ...(parsed.followup || {}) }
+        };
+        const today = getTodayStr();
+        if (merged.lastDate !== today) {
+          merged.lastDate = today;
+          merged.medications = merged.medications.map(m => ({
+            ...m,
+            status: 'pending',
+            snoozeUntil: null,
+            lastTriggeredDate: null
+          }));
+        }
+        return merged;
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Cannot persist state:', e);
+      }
+    }
+
+    /* ==================== CUSTOM LOGO & IPHONE HOME SCREEN ASSETS ==================== */
+    function renderMedlyLogoSVG(size = 36) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="medlyPillGrad" x1="18" y1="22" x2="102" y2="98" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0d9488"/>
+              <stop offset="100%" stop-color="#0284c7"/>
+            </linearGradient>
+          </defs>
+          <rect x="6" y="6" width="108" height="108" rx="28" fill="#f0fdfa"/>
+          <!-- Heart care silhouette -->
+          <path d="M60 95C60 95 22 70.5 22 43.5C22 30.8 32.1 21 44.3 21C51.4 21 57.6 24.4 60 29.7C62.4 24.4 68.6 21 75.7 21C87.9 21 98 30.8 98 43.5C98 70.5 60 95 60 95Z" fill="url(#medlyPillGrad)" opacity="0.16"/>
+          <!-- Capsule Pill -->
+          <g transform="rotate(-35 60 60)">
+            <rect x="24" y="42" width="72" height="36" rx="18" fill="#ffffff" stroke="#0d9488" stroke-width="5"/>
+            <path d="M60 42H78C87.9411 42 96 50.0589 96 60C96 69.9411 87.9411 78 78 78H60V42Z" fill="#f43f5e"/>
+            <line x1="60" y1="42" x2="60" y2="78" stroke="#0f172a" stroke-width="3.5"/>
+          </g>
+          <!-- Caring Coral Heart Badge -->
+          <path d="M84 34C84 28.5 79.5 24 74 24C70.6 24 67.6 25.7 65.8 28.3C64 25.7 61 24 57.6 24C52.1 24 47.6 28.5 47.6 34C47.6 43.8 65.8 55 65.8 55C65.8 55 84 43.8 84 34Z" fill="#f43f5e" stroke="#ffffff" stroke-width="3.5"/>
+        </svg>
+      `;
+    }
+
+    function generateIosIconDataUrl(pxSize = 180) {
+      const canvas = document.createElement('canvas');
+      canvas.width = pxSize;
+      canvas.height = pxSize;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return '';
+
+      // Mint-to-Sky background gradient
+      const bgGrad = ctx.createLinearGradient(0, 0, pxSize, pxSize);
+      bgGrad.addColorStop(0, '#0d9488');
+      bgGrad.addColorStop(1, '#0284c7');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, pxSize, pxSize);
+
+      // Soft inner white-mint card
+      const pad = pxSize * 0.11;
+      const boxSize = pxSize - pad * 2;
+      const r = pxSize * 0.22;
+      ctx.fillStyle = '#f0fdfa';
+      roundRectPath(ctx, pad, pad, boxSize, boxSize, r);
+      ctx.fill();
+
+      // Capsule pill centered
+      ctx.save();
+      ctx.translate(pxSize * 0.5, pxSize * 0.54);
+      ctx.rotate((-35 * Math.PI) / 180);
+
+      const pillW = pxSize * 0.54;
+      const pillH = pxSize * 0.27;
+      const pillR = pillH / 2;
+
+      // Left half (white/mint)
+      ctx.fillStyle = '#ffffff';
+      roundRectPath(ctx, -pillW / 2, -pillH / 2, pillW, pillH, pillR);
+      ctx.fill();
+
+      // Right half (coral red) clipped
+      ctx.save();
+      roundRectPath(ctx, -pillW / 2, -pillH / 2, pillW, pillH, pillR);
+      ctx.clip();
+      ctx.fillStyle = '#f43f5e';
+      ctx.fillRect(0, -pillH / 2, pillW / 2 + 2, pillH);
+      ctx.restore();
+
+      // Pill outline & divider
+      ctx.strokeStyle = '#0f766e';
+      ctx.lineWidth = Math.max(2.5, pxSize * 0.025);
+      roundRectPath(ctx, -pillW / 2, -pillH / 2, pillW, pillH, pillR);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(0, -pillH / 2);
+      ctx.lineTo(0, pillH / 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Top-right coral caring heart
+      drawHeartCanvas(ctx, pxSize * 0.66, pxSize * 0.25, pxSize * 0.14, '#f43f5e', '#ffffff', Math.max(2, pxSize * 0.02));
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawHeartCanvas(ctx, cx, cy, size, fillColor, strokeColor, lineWidth) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      const s = size / 16;
+      ctx.scale(s, s);
+      ctx.beginPath();
+      ctx.moveTo(0, 12);
+      ctx.bezierCurveTo(-12, 4, -14, -7, -6, -11);
+      ctx.bezierCurveTo(-2, -13, 0, -9, 0, -7);
+      ctx.bezierCurveTo(0, -9, 2, -13, 6, -11);
+      ctx.bezierCurveTo(14, -7, 12, 4, 0, 12);
+      ctx.closePath();
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+      if (strokeColor) {
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = lineWidth / s;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function initBrandingAndPWA() {
+      document.getElementById('headerLogoBox').innerHTML = renderMedlyLogoSVG(36);
+      const icon180 = generateIosIconDataUrl(180);
+      const icon152 = generateIosIconDataUrl(152);
+      if (icon180) {
+        document.getElementById('apple-touch-icon-180').href = icon180;
+        document.getElementById('guideLogoPreview').src = icon180;
+      }
+      if (icon152) {
+        document.getElementById('apple-touch-icon-152').href = icon152;
+      }
+
+      const manifestObj = {
+        name: 'Medly - เตือนใส่ใจ ห่วงใยทุกเม็ด',
+        short_name: 'Medly',
+        description: 'แอปแจ้งเตือนการกินยา สแกนถุงยา ดูประวัติ และติดตามผู้ป่วย',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#f4fbf9',
+        theme_color: '#0d9488',
+        icons: icon180
+          ? [{ src: icon180, sizes: '180x180', type: 'image/png', purpose: 'any maskable' }]
+          : []
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+      const manifestUrl = URL.createObjectURL(manifestBlob);
+      document.getElementById('pwa-manifest').href = manifestUrl;
+    }
+
+    /* ==================== PILL SHAPE ILLUSTRATION ==================== */
+    function renderPillShapeSVG(shapeKey = 'tablet-sky', size = 42) {
+      if (shapeKey === 'capsule-coral-white') {
+        return `
+          <svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none">
+            <g transform="rotate(-32 32 32)">
+              <rect x="10" y="21" width="44" height="22" rx="11" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+              <path d="M32 21H43C49.0751 21 54 25.9249 54 32C54 38.0751 49.0751 43 43 43H32V21Z" fill="#f43f5e"/>
+              <line x1="32" y1="21" x2="32" y2="43" stroke="#0f172a" stroke-width="2.2"/>
+            </g>
+          </svg>
+        `;
+      }
+      if (shapeKey === 'tablet-amber') {
+        return `
+          <svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="16" fill="#fbbf24" stroke="#b45309" stroke-width="2.5"/>
+            <line x1="20" y1="32" x2="44" y2="32" stroke="#92400e" stroke-width="2"/>
+          </svg>
+        `;
+      }
+      if (shapeKey === 'tablet-mint') {
+        return `
+          <svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none">
+            <rect x="14" y="22" width="36" height="20" rx="10" fill="#5eead4" stroke="#0f766e" stroke-width="2.5"/>
+            <line x1="32" y1="22" x2="32" y2="42" stroke="#0f766e" stroke-width="2"/>
+          </svg>
+        `;
+      }
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="16" fill="#7dd3fc" stroke="#0369a1" stroke-width="2.5"/>
+          <line x1="21" y1="21" x2="43" y2="43" stroke="#0369a1" stroke-width="2"/>
+        </svg>
+      `;
+    }
+
+    /* ==================== TOAST & VOICE REMINDER ==================== */
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      const div = document.createElement('div');
+      div.className = 'toast-item';
+      div.innerHTML = `<span class="material-icons-round" style="font-size:18px;color:#5eead4;">info</span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => div.remove(), 260);
+      }, 2800);
+    }
+
+    function playGentleChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          const start = ctx.currentTime + idx * 0.16;
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.12, start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.36);
+        });
+      } catch (e) {
+        // Ignore audio autoplay block if any
+      }
+    }
+
+    function speakThaiReminder(text, bannerEl) {
+      if (bannerEl) {
+        bannerEl.textContent = `เสียงพูดเตือน: "${text}"`;
+      }
+      playGentleChime();
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'th-TH';
+          utter.rate = 0.95;
+          const voices = window.speechSynthesis.getVoices();
+          const thVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('th'));
+          if (thVoice) utter.voice = thVoice;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          if (bannerEl) {
+            bannerEl.textContent = `แจ้งเตือนบนหน้าจอ: ${text}`;
+          }
+        }
+      }
+    }
+
+    /* ==================== NAVIGATION & SENIOR MODE ==================== */
+    function switchTab(tabName) {
+      document.querySelectorAll('.view-section').forEach(sec => {
+        sec.classList.toggle('active', sec.id === `view-${tabName}`);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      document.getElementById('appMain').scrollTop = 0;
+      if (tabName === 'history') renderHistory();
+      if (tabName === 'followup') renderFollowup();
+    }
+
+    function toggleSeniorMode() {
+      state.seniorMode = !state.seniorMode;
+      saveState();
+      applySeniorMode();
+      showToast(state.seniorMode ? 'เปิดโหมดตัวอักษรใหญ่สำหรับผู้สูงอายุแล้ว' : 'กลับสู่ขนาดตัวอักษรปกติแล้ว');
+    }
+
+    function applySeniorMode() {
+      document.body.classList.toggle('senior-mode', !!state.seniorMode);
+      const btn = document.getElementById('seniorModeBtn');
+      if (btn) btn.classList.toggle('active-mode', !!state.seniorMode);
+    }
+
+    function openIosGuide() {
+      document.getElementById('iosGuideModal').classList.add('open');
+    }
+
+    function closeIosGuide() {
+      document.getElementById('iosGuideModal').classList.remove('open');
+    }
+
+    /* ==================== REMINDERS & LIVE CLOCK ==================== */
+    function getEffectiveStatus(med) {
+      const nowHHMM = getNowHHMM();
+      if (med.status === 'taken') return 'taken';
+      if (med.status === 'snoozed' && med.snoozeUntil && nowHHMM < med.snoozeUntil) {
+        return 'snoozed';
+      }
+      if (nowHHMM >= med.time) return 'due';
+      return 'pending';
+    }
+
+    function renderReminders() {
+      const container = document.getElementById('reminderListContainer');
+      const sorted = [...state.medications].sort((a, b) => a.time.localeCompare(b.time));
+
+      const total = sorted.length;
+      const takenCount = sorted.filter(m => m.status === 'taken').length;
+      const dueItems = sorted.filter(m => getEffectiveStatus(m) === 'due');
+      const pendingCount = total - takenCount;
+
+      document.getElementById('statTaken').textContent = `${takenCount}/${total}`;
+      document.getElementById('statPending').textContent = `${pendingCount}`;
+      document.getElementById('statStreak').textContent = `${state.streakDays} วัน`;
+
+      const banner = document.getElementById('dueBanner');
+      if (dueItems.length > 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('dueBannerTitle').textContent = `ถึงเวลาทานยา ${dueItems.length} รายการ!`;
+        document.getElementById('dueBannerSub').textContent = dueItems.map(d => `${d.time} น. ${d.name}`).join(' • ');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      if (sorted.length === 0) {
+        container.innerHTML = `
+          <div class="card" style="text-align:center;">
+            <p class="sub-caption">ยังไม่มีรายการยา ไปที่แท็บ "สแกนยา" เพื่อสแกนถุงยาหรือเพิ่มยาได้เลย</p>
+            <button class="btn btn-primary btn-sm" onclick="switchTab('scan')">เพิ่มรายการยา</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = sorted.map(med => {
+        const eff = getEffectiveStatus(med);
+        let badgeHtml = `<span class="dose-time-badge"><span class="material-icons-round" style="font-size:14px;">schedule</span>${escapeHtml(med.time)} น.</span>`;
+        let cardClass = 'dose-card';
+
+        if (eff === 'due') {
+          cardClass += ' is-due';
+          badgeHtml = `<span class="dose-time-badge due"><span class="material-icons-round" style="font-size:14px;">notifications_active</span>ถึงเวลา ${escapeHtml(med.time)} น.</span>`;
+        } else if (eff === 'taken') {
+          cardClass += ' is-taken';
+          badgeHtml = `<span class="dose-time-badge taken"><span class="material-icons-round" style="font-size:14px;">check_circle</span>ทานแล้ว (${escapeHtml(med.time)} น.)</span>`;
+        } else if (eff === 'snoozed') {
+          badgeHtml = `<span class="dose-time-badge snoozed"><span class="material-icons-round" style="font-size:14px;">snooze</span>เลื่อนถึง ${escapeHtml(med.snoozeUntil)} น.</span>`;
+        }
+
+        return `
+          <div class="${cardClass}">
+            <div class="dose-top">
+              <div class="med-visual-box">${renderPillShapeSVG(med.shape, 42)}</div>
+              <div class="dose-info">
+                ${badgeHtml}
+                <h3 class="dose-med-name">${escapeHtml(med.name)}</h3>
+                <p class="dose-instruction">${escapeHtml(med.instruction)}</p>
+                ${med.source ? `<div class="sub-caption" style="margin-top:3px;">ที่มา: ${escapeHtml(med.source)}</div>` : ''}
+              </div>
+            </div>
+            <div class="dose-actions">
+              ${med.status !== 'taken' ? `
+                <button class="btn btn-primary btn-sm" onclick="markMedTaken('${med.id}')">
+                  <span class="material-icons-round" style="font-size:16px;">check</span>
+                  ทานแล้ว
+                </button>
+                <button class="btn btn-amber btn-sm" onclick="snoozeMed('${med.id}', 10)">
+                  เลื่อน 10 นาที
+                </button>
+              ` : `
+                <button class="btn btn-soft btn-sm" onclick="undoMedTaken('${med.id}')">ยกเลิกสถานะทานแล้ว</button>
+              `}
+              <button class="btn btn-sky btn-sm" onclick="openAlarmForMed('${med.id}', true)">
+                <span class="material-icons-round" style="font-size:16px;">volume_up</span>
+                พูดเตือน
+              </button>
+              <button class="btn btn-soft btn-sm" onclick="deleteMed('${med.id}')" title="ลบรายการ">
+                <span class="material-icons-round" style="font-size:16px;color:#be123c;">delete</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function markMedTaken(medId) {
+      const med = state.medications.find(m => m.id === medId);
+      if (!med) return;
+      med.status = 'taken';
+      med.snoozeUntil = null;
+      state.history.unshift({
+        id: `hist-${Date.now()}`,
+        type: 'taken',
+        medName: med.name,
+        detail: `ทานแล้ว (${med.instruction})`,
+        timestamp: `วันนี้, ${getNowHHMM()} น.`
+      });
+      if (state.activeAlarmId === medId) closeAlarmModal();
+      saveState();
+      renderReminders();
+      renderHistory();
+      renderFollowup();
+      showToast(`บันทึกการทาน "${med.name}" แล้ว`);
+    }
+
+    function undoMedTaken(medId) {
+      const med = state.medications.find(m => m.id === medId);
+      if (!med) return;
+      med.status = 'pending';
+      saveState();
+      renderReminders();
+      renderFollowup();
+      showToast('อัปเดตสถานะกลับเป็นรอดำเนินการ');
+    }
+
+    function addMinutesToHHMM(hhmm, minsToAdd) {
+      const [h, m] = hhmm.split(':').map(Number);
+      const total = (h * 60 + m + minsToAdd) % (24 * 60);
+      const nh = String(Math.floor(total / 60)).padStart(2, '0');
+      const nm = String(total % 60).padStart(2, '0');
+      return `${nh}:${nm}`;
+    }
+
+    function snoozeMed(medId, mins = 10) {
+      const med = state.medications.find(m => m.id === medId);
+      if (!med) return;
+      med.status = 'snoozed';
+      med.snoozeUntil = addMinutesToHHMM(getNowHHMM(), mins);
+      if (state.activeAlarmId === medId) closeAlarmModal();
+      saveState();
+      renderReminders();
+      showToast(`เลื่อนแจ้งเตือน "${med.name}" ไปอีก ${mins} นาที`);
+    }
+
+    function deleteMed(medId) {
+      state.medications = state.medications.filter(m => m.id !== medId);
+      saveState();
+      renderReminders();
+      renderFollowup();
+      showToast('ลบรายการยาเรียบร้อยแล้ว');
+    }
+
+    function resetDailyDoses() {
+      state.lastDate = getTodayStr();
+      state.medications.forEach(m => {
+        m.status = 'pending';
+        m.snoozeUntil = null;
+        m.lastTriggeredDate = null;
+      });
+      saveState();
+      renderReminders();
+      renderFollowup();
+      showToast('รีเซ็ตสถานะการทานยาสำหรับวันใหม่แล้ว');
+    }
+
+    function openAlarmForMed(medId, speakNow = true) {
+      const med = state.medications.find(m => m.id === medId);
+      if (!med) return;
+      state.activeAlarmId = med.id;
+      document.getElementById('alarmTimeBadge').textContent = `เวลา ${med.time} น.`;
+      document.getElementById('alarmMedVisual').innerHTML = renderPillShapeSVG(med.shape, 46);
+      document.getElementById('alarmModalTitle').textContent = med.name;
+      document.getElementById('alarmModalSub').textContent = med.instruction;
+      document.getElementById('alarmModal').classList.add('open');
+
+      if (speakNow) {
+        const msg = `แจ้งเตือนจาก Medly ถึงเวลาทานยา ${med.name} ${med.instruction}`;
+        speakThaiReminder(msg, document.getElementById('alarmVoiceBanner'));
+      }
+    }
+
+    function speakCurrentAlarm() {
+      const med = state.medications.find(m => m.id === state.activeAlarmId);
+      if (!med) return;
+      const msg = `แจ้งเตือนจาก Medly ถึงเวลาทานยา ${med.name} ${med.instruction}`;
+      speakThaiReminder(msg, document.getElementById('alarmVoiceBanner'));
+    }
+
+    function markAlarmTaken() {
+      if (state.activeAlarmId) markMedTaken(state.activeAlarmId);
+    }
+
+    function snoozeAlarm(mins) {
+      if (state.activeAlarmId) snoozeMed(state.activeAlarmId, mins);
+    }
+
+    function closeAlarmModal() {
+      state.activeAlarmId = null;
+      document.getElementById('alarmModal').classList.remove('open');
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    }
+
+    function openNextDueAlarm() {
+      const due = state.medications.find(m => getEffectiveStatus(m) === 'due');
+      if (due) openAlarmForMed(due.id, true);
+    }
+
+    function triggerTestAlarm() {
+      const target = state.medications[0] || {
+        id: 'test',
+        name: 'แอมโลดิปีน 5 มก.',
+        time: getNowHHMM(),
+        instruction: 'ทานครั้งละ 1 เม็ด หลังอาหารเช้า',
+        shape: 'tablet-sky'
+      };
+      if (state.medications[0]) {
+        openAlarmForMed(target.id, true);
+      } else {
+        document.getElementById('alarmTimeBadge').textContent = `ทดสอบ ${target.time} น.`;
+        document.getElementById('alarmMedVisual').innerHTML = renderPillShapeSVG(target.shape, 46);
+        document.getElementById('alarmModalTitle').textContent = target.name;
+        document.getElementById('alarmModalSub').textContent = target.instruction;
+        document.getElementById('alarmModal').classList.add('open');
+        speakThaiReminder(`ทดสอบระบบ Medly ถึงเวลาทานยา ${target.name} ${target.instruction}`, document.getElementById('alarmVoiceBanner'));
+      }
+    }
+
+    function tickClockAndAlarms() {
+      const nowHHMM = getNowHHMM();
+      const clockEl = document.getElementById('liveClock');
+      if (clockEl) clockEl.textContent = nowHHMM;
+
+      const today = getTodayStr();
+      if (state.lastDate !== today) {
+        state.lastDate = today;
+        state.medications.forEach(m => {
+          m.status = 'pending';
+          m.snoozeUntil = null;
+          m.lastTriggeredDate = null;
+        });
+        saveState();
+      }
+
+      let changed = false;
+      state.medications.forEach(med => {
+        const shouldRingAtTime = med.status === 'pending' && med.time === nowHHMM && med.lastTriggeredDate !== today;
+        const shouldRingSnooze = med.status === 'snoozed' && med.snoozeUntil === nowHHMM && med.lastTriggeredDate !== `${today}-snooze-${nowHHMM}`;
+        if (shouldRingAtTime) {
+          med.lastTriggeredDate = today;
+          changed = true;
+          if (!state.activeAlarmId) {
+            openAlarmForMed(med.id, true);
+          }
+        } else if (shouldRingSnooze) {
+          med.lastTriggeredDate = `${today}-snooze-${nowHHMM}`;
+          changed = true;
+          if (!state.activeAlarmId) {
+            openAlarmForMed(med.id, true);
+          }
+        }
+      });
+
+      if (changed) saveState();
+      renderReminders();
+    }
+
+    /* ==================== SCANNING (OCR + SMART PARSER + TEMPLATES) ==================== */
+    function loadSampleBag(type) {
+      const preview = document.getElementById('scanPreviewImg');
+      const statusEl = document.getElementById('ocrStatusText');
+
+      if (type === 'vitamin') {
+        document.getElementById('medNameInput').value = 'วิตามินซี 1000 มก. & ซิงค์';
+        document.getElementById('medTimeInput').value = '09:00';
+        document.getElementById('medShapeSelect').value = 'tablet-amber';
+        document.getElementById('medInstructionInput').value = 'ทานครั้งละ 1 เม็ด หลังอาหารเช้า';
+        document.getElementById('medSourceInput').value = 'สแกนฉลากกระปุกวิตามิน';
+        document.getElementById('medRawText').value = 'VITAMIN C 1000MG + ZINC | รับประทานวันละ 1 เม็ด หลังอาหารเช้า 09:00';
+        preview.classList.remove('visible');
+        statusEl.textContent = 'โหลดข้อมูลจากตัวอย่างกระปุกวิตามินเรียบร้อย กดบันทึกได้เลย';
+        showToast('กรอกข้อมูลจากตัวอย่างวิตามินแล้ว');
+      } else {
+        document.getElementById('medNameInput').value = 'โลซาร์แทน (Losartan) 50 มก.';
+        document.getElementById('medTimeInput').value = '08:00';
+        document.getElementById('medShapeSelect').value = 'tablet-sky';
+        document.getElementById('medInstructionInput').value = 'ทานครั้งละ 1 เม็ด เช้า หลังอาหาร';
+        document.getElementById('medSourceInput').value = 'สแกนถุงยา • รพ.ศิริราช';
+        document.getElementById('medRawText').value = 'ถุงยาผู้ป่วยนอก | LOSARTAN 50 MG | ทานครั้งละ 1 เม็ด หลังอาหารเช้า 08:00 น.';
+        preview.classList.remove('visible');
+        statusEl.textContent = 'โหลดข้อมูลจากตัวอย่างถุงยาความดันเรียบร้อย กดบันทึกได้เลย';
+        showToast('กรอกข้อมูลจากตัวอย่างถุงยาแล้ว');
+      }
+    }
+
+    function parseMedicineBagText(rawText) {
+      const cleaned = (rawText || '').replace(/\s+/g, ' ').trim();
+      const result = {
+        name: '',
+        time: '',
+        instruction: '',
+        shape: 'tablet-sky'
+      };
+
+      const timeMatch = cleaned.match(/([01]?\d|2[0-3])[:.]([0-5]\d)/);
+      if (timeMatch) {
+        result.time = `${String(timeMatch[1]).padStart(2, '0')}:${timeMatch[2]}`;
+      } else if (/เช้า/.test(cleaned)) {
+        result.time = '08:00';
+      } else if (/กลางวัน/.test(cleaned)) {
+        result.time = '12:00';
+      } else if (/เย็น/.test(cleaned)) {
+        result.time = '18:00';
+      } else if (/ก่อนนอน/.test(cleaned)) {
+        result.time = '21:00';
+      }
+
+      const lines = rawText.split(/?
+/).map(l => l.trim()).filter(Boolean);
+      const medLine = lines.find(l => /(มก\.|mg|เม็ด|แคปซูล|วิตามิน|พารา|แอมโล|เมตฟอร์มิน|โลซาร์|แอสไพริน)/i.test(l));
+      if (medLine) {
+        result.name = medLine.slice(0, 60);
+      } else if (lines[0]) {
+        result.name = lines[0].slice(0, 60);
+      }
+
+      const instLine = lines.find(l => /(หลังอาหาร|ก่อนอาหาร|พร้อมอาหาร|ครั้งละ|ก่อนนอน|วันละ)/.test(l));
+      if (instLine) {
+        result.instruction = instLine.slice(0, 90);
+      }
+
+      if (/วิตามิน|บี|ซี|ดี|amber|เหลือง/i.test(cleaned)) {
+        result.shape = 'tablet-amber';
+      } else if (/แคปซูล|แดง|coral/i.test(cleaned)) {
+        result.shape = 'capsule-coral-white';
+      } else if (/เมตฟอร์มิน|มิ้นต์|เขียว/i.test(cleaned)) {
+        result.shape = 'tablet-mint';
+      }
+
+      return result;
+    }
+
+    async function handleScanFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const preview = document.getElementById('scanPreviewImg');
+      const bar = document.getElementById('ocrProgressBar');
+      const fill = document.getElementById('ocrProgressFill');
+      const statusEl = document.getElementById('ocrStatusText');
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        preview.src = reader.result;
+        preview.classList.add('visible');
+      };
+      reader.readAsDataURL(file);
+
+      bar.classList.add('active');
+      fill.style.width = '15%';
+      statusEl.textContent = 'กำลังสแกนข้อความจากถุงยาด้วย OCR...';
+
+      if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+        try {
+          const res = await window.Tesseract.recognize(file, 'tha+eng', {
+            logger: m => {
+              if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+                const pct = Math.min(95, Math.max(20, Math.round(m.progress * 100)));
+                fill.style.width = `${pct}%`;
+                statusEl.textContent = `กำลังอ่านตัวอักษรบนถุงยา... ${pct}%`;
+              }
+            }
+          });
+
+          const text = (res && res.data && res.data.text ? res.data.text : '').trim();
+          fill.style.width = '100%';
+          document.getElementById('medRawText').value = text;
+
+          const parsed = parseMedicineBagText(text);
+          if (parsed.name) document.getElementById('medNameInput').value = parsed.name;
+          if (parsed.time) document.getElementById('medTimeInput').value = parsed.time;
+          if (parsed.instruction) document.getElementById('medInstructionInput').value = parsed.instruction;
+          if (parsed.shape) document.getElementById('medShapeSelect').value = parsed.shape;
+          document.getElementById('medSourceInput').value = 'สแกนถุงยา (OCR)';
+
+          statusEl.textContent = text
+            ? 'สแกนเสร็จแล้ว! ตรวจสอบข้อมูลแล้วกด "บันทึกรายการยา & ตั้งเตือน"'
+            : 'ไม่พบตัวอักษรชัดเจน สามารถกรอกชื่อยาและเวลาเองได้ด้านล่าง';
+          showToast('สแกนข้อมูลถุงยาเสร็จแล้ว');
+          return;
+        } catch (err) {
+          console.warn('OCR fallback:', err);
+        }
+      }
+
+      fill.style.width = '100%';
+      statusEl.textContent = 'พร้อมกรอกข้อมูลจากถุงยา (หรือกดปุ่มตัวอย่างถุงยาเพื่อทดสอบ)';
+      showToast('แนบรูปถุงยาแล้ว กรอกรายละเอียดเพิ่มเติมได้');
+    }
+
+    function saveMedication(e) {
+      e.preventDefault();
+      const name = document.getElementById('medNameInput').value.trim();
+      const time = document.getElementById('medTimeInput').value;
+      const instruction = document.getElementById('medInstructionInput').value.trim();
+      const shape = document.getElementById('medShapeSelect').value;
+      const source = document.getElementById('medSourceInput').value.trim() || 'เพิ่มผ่านแอป Medly';
+      const rawText = document.getElementById('medRawText').value.trim();
+
+      if (!name || !time || !instruction) return;
+
+      const newMed = {
+        id: `med-${Date.now()}`,
+        name,
+        time,
+        instruction,
+        shape,
+        source,
+        status: 'pending',
+        snoozeUntil: null,
+        lastTriggeredDate: null
+      };
+
+      state.medications.push(newMed);
+      state.history.unshift({
+        id: `hist-${Date.now()}`,
+        type: 'dispensed',
+        medName: name,
+        detail: `${source} • ${instruction}${rawText ? ` (${rawText.slice(0, 45)})` : ''}`,
+        timestamp: `วันนี้, ${getNowHHMM()} น.`
+      });
+
+      saveState();
+      clearMedForm();
+      renderReminders();
+      renderHistory();
+      renderFollowup();
+      switchTab('reminders');
+      showToast(`เพิ่ม "${name}" เวลา ${time} น. เรียบร้อย`);
+    }
+
+    function clearMedForm() {
+      document.getElementById('medForm').reset();
+      document.getElementById('medTimeInput').value = '08:00';
+      document.getElementById('scanPreviewImg').classList.remove('visible');
+      document.getElementById('ocrProgressBar').classList.remove('active');
+      document.getElementById('ocrStatusText').textContent = '';
+    }
+
+    /* ==================== HISTORY ==================== */
+    function setHistoryFilter(filter) {
+      state.historyFilter = filter;
+      saveState();
+      ['all', 'taken', 'dispensed'].forEach(f => {
+        const btn = document.getElementById(`filter${f.charAt(0).toUpperCase() + f.slice(1)}Btn`);
+        if (btn) btn.className = `btn btn-sm ${filter === f ? 'btn-primary' : 'btn-soft'}`;
+      });
+      renderHistory();
+    }
+
+    function addDispenseLog() {
+      const medName = prompt('ระบุชื่อยาและจำนวนที่ได้รับจ่าย (เช่น แอมโลดิปีน 30 เม็ด):');
+      if (!medName || !medName.trim()) return;
+      const clinic = prompt('ระบุโรงพยาบาลหรือร้านยาที่จ่ายยา:', state.followup.hospitalName || 'โรงพยาบาล');
+      state.history.unshift({
+        id: `hist-${Date.now()}`,
+        type: 'dispensed',
+        medName: medName.trim(),
+        detail: `บันทึกการจ่ายยาจาก ${clinic && clinic.trim() ? clinic.trim() : 'สถานพยาบาล'}`,
+        timestamp: `วันนี้, ${getNowHHMM()} น.`
+      });
+      saveState();
+      renderHistory();
+      showToast('บันทึกประวัติการจ่ายยาแล้ว');
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('historyListContainer');
+      const f = state.historyFilter || 'all';
+      const items = state.history.filter(item => f === 'all' || item.type === f);
+
+      if (items.length === 0) {
+        container.innerHTML = `<p class="sub-caption" style="text-align:center;padding:12px 0;">ยังไม่มีรายการประวัติในหมวดนี้</p>`;
+        return;
+      }
+
+      container.innerHTML = items.map(item => {
+        const isTaken = item.type === 'taken';
+        const badgeClass = isTaken ? 'status-taken' : 'status-dispensed';
+        const badgeText = isTaken ? 'ทานยาแล้ว' : 'การจ่ายยา';
+        return `
+          <div class="history-item">
+            <div>
+              <span class="status-pill ${badgeClass}">${badgeText}</span>
+              <div style="font-weight:700;font-size:0.9rem;margin-top:4px;">${escapeHtml(item.medName)}</div>
+              <div class="sub-caption">${escapeHtml(item.detail)}</div>
+              <div class="sub-caption" style="margin-top:2px;color:#0f766e;">${escapeHtml(item.timestamp)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ==================== FOLLOW-UP & SUMMARY REPORT ==================== */
+    function saveFollowupConfig() {
+      state.followup = {
+        patientName: document.getElementById('patientNameInput').value.trim(),
+        caregiverName: document.getElementById('caregiverNameInput').value.trim(),
+        hospitalName: document.getElementById('hospitalNameInput').value.trim(),
+        status: document.getElementById('followupStatusSelect').value
+      };
+      saveState();
+      renderFollowup();
+    }
+
+    function buildSummaryReportText() {
+      const f = state.followup;
+      const total = state.medications.length;
+      const taken = state.medications.filter(m => m.status === 'taken').length;
+      const medLines = state.medications.map(m => {
+        const st = m.status === 'taken' ? '[ทานแล้ว]' : `[รอเวลา ${m.time} น.]`;
+        return `- ${m.time} น. ${m.name} — ${m.instruction} ${st}`;
+      });
+
+      return [
+        'สรุปการติดตามการใช้ยาจากแอป Medly (เตือนใส่ใจ ห่วงใยทุกเม็ด)',
+        `วันที่: ${getTodayStr()} | เวลา: ${getNowHHMM()} น.`,
+        `ผู้รับยา: ${f.patientName || '-'}`,
+        `ผู้ดูแล/ญาติ: ${f.caregiverName || '-'}`,
+        `โรงพยาบาล/คลินิก: ${f.hospitalName || '-'}`,
+        `สถานะการติดตาม: ${f.status}`,
+        `ความสม่ำเสมอวันนี้: ทานแล้ว ${taken}/${total} มื้อ (ต่อเนื่อง ${state.streakDays} วัน)`,
+        '',
+        'รายการยาวันนี้:',
+        ...(medLines.length ? medLines : ['- ยังไม่มีรายการยา'])
+      ].join('
+');
+    }
+
+    function renderFollowup() {
+      document.getElementById('patientNameInput').value = state.followup.patientName || '';
+      document.getElementById('caregiverNameInput').value = state.followup.caregiverName || '';
+      document.getElementById('hospitalNameInput').value = state.followup.hospitalName || '';
+      document.getElementById('followupStatusSelect').value = state.followup.status || 'ปกติ - ทานยาตรงเวลา';
+      document.getElementById('summaryReportPreview').textContent = buildSummaryReportText();
+    }
+
+    async function copySummaryReport() {
+      const text = buildSummaryReportText();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          showToast('คัดลอกรายงานสรุปส่งญาติ/ทีมแพทย์แล้ว');
+          return;
+        }
+      } catch (e) {}
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('คัดลอกรายงานสรุปเรียบร้อย');
+    }
+
+    function downloadSummaryReport() {
+      const text = buildSummaryReportText();
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `medly-followup-${getTodayStr()}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('ดาวน์โหลดรายงานสรุป (.txt) แล้ว');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /* ==================== BOOTSTRAP ==================== */
+    initBrandingAndPWA();
+    applySeniorMode();
+    setHistoryFilter(state.historyFilter || 'all');
+    renderReminders();
+    renderFollowup();
+    tickClockAndAlarms();
+    setInterval(tickClockAndAlarms, 15000);
+  </script>
+</body>
+</html>
