@@ -1806,7 +1806,8 @@
         result.time = '21:00';
       }
 
-      const lines = rawText.split(/?
+      const lines = rawText.split(/
+?
 /).map(l => l.trim()).filter(Boolean);
       const medLine = lines.find(l => /(มก\.|mg|เม็ด|แคปซูล|วิตามิน|พารา|แอมโล|เมตฟอร์มิน|โลซาร์|แอสไพริน)/i.test(l));
       if (medLine) {
